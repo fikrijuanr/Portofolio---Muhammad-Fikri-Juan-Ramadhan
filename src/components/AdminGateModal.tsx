@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Lock, Eye, EyeOff, ShieldCheck, X, KeyRound } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 
-type AuthMode = 'loading' | 'setup-required' | 'env' | 'claimed';
+type AuthMode = 'loading' | 'setup-required' | 'vercel-env-required' | 'env' | 'claimed';
 
 export const AdminGateModal: React.FC = () => {
   const { isAuthModalOpen, authPromptReason, closeAuthGate, completeAuth } = usePortfolio();
@@ -26,7 +26,10 @@ export const AdminGateModal: React.FC = () => {
     fetch('/api/auth/status')
       .then(async (res) => {
         if (!res.ok) throw new Error('Failed to check auth status');
-        return res.json() as Promise<{ hasPassword: boolean; mode: 'env' | 'claimed' | 'setup-required' }>;
+        return res.json() as Promise<{
+          hasPassword: boolean;
+          mode: 'env' | 'claimed' | 'setup-required' | 'vercel-env-required';
+        }>;
       })
       .then((data) => {
         if (!cancelled) {
@@ -172,6 +175,28 @@ export const AdminGateModal: React.FC = () => {
         {mode === 'loading' ? (
           <div className="py-8 text-center font-mono-tech text-xs text-[#9AA4B2]">
             Verifying security status...
+          </div>
+        ) : mode === 'vercel-env-required' ? (
+          <div className="space-y-4">
+            <div className="p-4 rounded-xl bg-[#090B0F] border border-amber-400/30 text-xs sm:text-sm text-[#F1F3F6]/90 leading-relaxed space-y-2">
+              <p className="font-semibold text-amber-300">
+                Admin password not configured on Vercel
+              </p>
+              <p className="text-[#9AA4B2]">
+                Add <code className="font-mono-tech text-[#F1F3F6]">ADMIN_PASSWORD</code> in your{' '}
+                <strong className="text-[#F1F3F6]">Vercel Project Settings &rarr; Environment Variables</strong>{' '}
+                and redeploy to enable password unlocking.
+              </p>
+            </div>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={closeAuthGate}
+                className="px-4 py-2.5 rounded-lg bg-[#171C25] border border-white/10 text-xs font-medium text-[#F1F3F6] cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
           </div>
         ) : isSetup ? (
           <form onSubmit={handleSetupSubmit} className="space-y-4">
