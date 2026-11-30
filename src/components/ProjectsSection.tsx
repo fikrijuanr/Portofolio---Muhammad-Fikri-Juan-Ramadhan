@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
-import { ArrowUpRight, Plus, Image as ImageIcon, Lock } from 'lucide-react';
+import { ArrowUpRight, Plus, Image as ImageIcon, Lock, Trash2 } from 'lucide-react';
 import { PROJECT_CATEGORIES, ProjectCategory, ProjectItem } from '../data/portfolioConfig';
 import { usePortfolio } from '../context/PortfolioContext';
 import { ProjectModal } from './ProjectModal';
 
 export const ProjectsSection: React.FC = () => {
-  const { config, addProject, isAdminUnlocked, requireAuth } = usePortfolio();
+  const { config, addProject, removeProject, isAdminUnlocked, requireAuth } = usePortfolio();
   const [selectedCategory, setSelectedCategory] = useState<'All' | ProjectCategory>('All');
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const filteredProjects =
     selectedCategory === 'All'
@@ -109,76 +110,128 @@ export const ProjectsSection: React.FC = () => {
         </div>
 
         {/* Project Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredProjects.map((project) => {
-            const cover = project.screenshots[0];
-            return (
-              <article
-                key={project.id}
-                className="group rounded-2xl bg-[#11151C] border border-white/[0.08] hover:border-[#8B9CFF]/50 transition-all overflow-hidden flex flex-col justify-between"
-              >
-                {/* Visual Preview / Clean CSS Typographic Fallback */}
-                <button
-                  type="button"
-                  onClick={() => setActiveProjectId(project.id)}
-                  className="block w-full text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B9CFF]"
+        {filteredProjects.length === 0 ? (
+          <div className="rounded-2xl bg-[#11151C] border border-dashed border-white/[0.14] p-10 text-center">
+            <p className="font-display text-base font-semibold text-[#F1F3F6] mb-1.5">
+              No projects in this view yet
+            </p>
+            <p className="text-sm text-[#9AA4B2]">
+              Use &ldquo;Add Project Entry&rdquo; above to add a new project card.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredProjects.map((project) => {
+              const cover = project.screenshots[0];
+              const isConfirming = confirmDeleteId === project.id;
+              return (
+                <article
+                  key={project.id}
+                  className="group rounded-2xl bg-[#11151C] border border-white/[0.08] hover:border-[#8B9CFF]/50 transition-all overflow-hidden flex flex-col justify-between"
                 >
-                  <div className="relative aspect-[4/3] bg-[#090B0F] border-b border-white/[0.06] overflow-hidden">
-                    {cover ? (
-                      <img
-                        src={cover.url}
-                        alt={cover.caption || project.title}
-                        loading="lazy"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-architectural-grid">
-                        <ImageIcon className="w-7 h-7 text-[#9AA4B2]/50 mb-2" />
-                        <span className="font-mono-tech text-[11px] text-[#9AA4B2]">
-                          Screenshot Slot Ready
-                        </span>
-                        <span className="text-xs text-[#9AA4B2]/70 mt-1">
-                          Click to inspect &amp; upload evidence
+                  {/* Visual Preview / Clean CSS Typographic Fallback */}
+                  <button
+                    type="button"
+                    onClick={() => setActiveProjectId(project.id)}
+                    className="block w-full text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B9CFF] flex-1"
+                  >
+                    <div className="relative aspect-[4/3] bg-[#090B0F] border-b border-white/[0.06] overflow-hidden">
+                      {cover ? (
+                        <img
+                          src={cover.url}
+                          alt={cover.caption || project.title}
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-architectural-grid">
+                          <ImageIcon className="w-7 h-7 text-[#9AA4B2]/50 mb-2" />
+                          <span className="font-mono-tech text-[11px] text-[#9AA4B2]">
+                            Screenshot Slot Ready
+                          </span>
+                          <span className="text-xs text-[#9AA4B2]/70 mt-1">
+                            Click to inspect &amp; upload evidence
+                          </span>
+                        </div>
+                      )}
+                      <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#090B0F]/85 to-transparent pointer-events-none" />
+                    </div>
+
+                    <div className="p-6 pb-4">
+                      {/* Zero-Pill Unboxed Metadata */}
+                      <div className="flex items-center gap-2 font-mono-tech text-[11px] text-[#9AA4B2] mb-2.5">
+                        <span className="text-[#53D6BB] truncate">{project.category}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="shrink-0">
+                          {project.isPlaceholder ? 'Editable Template' : 'Documented'}
                         </span>
                       </div>
-                    )}
-                    <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#090B0F]/85 to-transparent pointer-events-none" />
-                  </div>
 
-                  <div className="p-6">
-                    {/* Zero-Pill Unboxed Metadata */}
-                    <div className="flex items-center gap-2 font-mono-tech text-[11px] text-[#9AA4B2] mb-2.5">
-                      <span className="text-[#53D6BB] truncate">{project.category}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="shrink-0">
-                        {project.isPlaceholder ? 'Editable Template' : 'Documented'}
-                      </span>
+                      <h3 className="font-display text-lg font-semibold text-[#F1F3F6] group-hover:text-[#8B9CFF] transition-colors mb-2.5">
+                        {project.title}
+                      </h3>
+
+                      <p className="text-sm text-[#9AA4B2] leading-relaxed line-clamp-3">
+                        {project.description}
+                      </p>
                     </div>
+                  </button>
 
-                    <h3 className="font-display text-lg font-semibold text-[#F1F3F6] group-hover:text-[#8B9CFF] transition-colors mb-2.5">
-                      {project.title}
-                    </h3>
+                  <div className="px-6 pb-5 pt-3 border-t border-white/[0.06] flex items-center justify-between gap-3">
+                    <span className="text-xs text-[#9AA4B2] truncate">
+                      {project.tools.slice(0, 2).join(' · ')}
+                    </span>
 
-                    <p className="text-sm text-[#9AA4B2] leading-relaxed line-clamp-3 mb-4">
-                      {project.description}
-                    </p>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {isAdminUnlocked &&
+                        (isConfirming ? (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                removeProject(project.id);
+                                setConfirmDeleteId(null);
+                              }}
+                              className="px-2.5 py-1 rounded bg-red-500/20 border border-red-400/50 text-[11px] font-semibold text-red-300 hover:bg-red-500/30 cursor-pointer"
+                            >
+                              Delete
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="px-2 py-1 rounded bg-[#171C25] border border-white/10 text-[11px] text-[#9AA4B2] hover:text-[#F1F3F6] cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(project.id)}
+                            aria-label={`Delete ${project.title}`}
+                            title="Delete project"
+                            className="p-1.5 rounded-lg bg-[#171C25] border border-white/10 text-[#9AA4B2] hover:text-red-400 hover:border-red-400/40 transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        ))}
 
-                    <div className="pt-4 border-t border-white/[0.06] flex items-center justify-between gap-3">
-                      <span className="text-xs text-[#9AA4B2] truncate">
-                        {project.tools.slice(0, 2).join(' · ')}
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-[#8B9CFF] shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setActiveProjectId(project.id)}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-[#8B9CFF] hover:text-[#53D6BB] transition-colors cursor-pointer"
+                      >
                         <span>Inspect</span>
                         <ArrowUpRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                      </span>
+                      </button>
                     </div>
                   </div>
-                </button>
-              </article>
-            );
-          })}
-        </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <ProjectModal

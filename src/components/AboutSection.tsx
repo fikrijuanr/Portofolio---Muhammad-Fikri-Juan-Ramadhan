@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Upload, User, Lock } from 'lucide-react';
+import { Upload, User, Lock, Trash2 } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 
 const PERSPECTIVES = [
@@ -24,7 +24,8 @@ const PERSPECTIVES = [
 ];
 
 export const AboutSection: React.FC = () => {
-  const { config, updatePortraitUrl, isAdminUnlocked, openAuthGate } = usePortfolio();
+  const { config, updatePortraitUrl, removePortraitUrl, isAdminUnlocked, openAuthGate } =
+    usePortfolio();
   const [imgError, setImgError] = useState(false);
 
   const handlePortraitUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -77,16 +78,29 @@ export const AboutSection: React.FC = () => {
                     : 'Custom Portrait'}
                 </span>
                 {isAdminUnlocked ? (
-                  <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8B9CFF] hover:text-[#53D6BB] transition-colors cursor-pointer whitespace-nowrap">
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>Replace Photo</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handlePortraitUpload}
-                      className="sr-only"
-                    />
-                  </label>
+                  <div className="flex items-center gap-3">
+                    <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8B9CFF] hover:text-[#53D6BB] transition-colors cursor-pointer whitespace-nowrap">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>Replace Photo</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handlePortraitUpload}
+                        className="sr-only"
+                      />
+                    </label>
+                    {config.identity.portraitUrl && (
+                      <button
+                        type="button"
+                        onClick={removePortraitUrl}
+                        aria-label="Remove portrait photo"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-red-300 hover:text-red-400 transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Remove</span>
+                      </button>
+                    )}
+                  </div>
                 ) : (
                   <button
                     type="button"

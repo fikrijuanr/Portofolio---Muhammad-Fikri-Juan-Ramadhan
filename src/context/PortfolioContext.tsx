@@ -17,9 +17,12 @@ interface PortfolioContextValue {
   removeProjectScreenshot: (projectId: string, screenshotId: string) => void;
   updateProject: (project: ProjectItem) => void;
   addProject: (project: ProjectItem) => void;
+  removeProject: (projectId: string) => void;
+  removeTool: (categoryId: string, itemId: string) => void;
   addTimelineEntry: (entry: TimelineEntry) => void;
   removeTimelineEntry: (id: string) => void;
   updatePortraitUrl: (url: string) => void;
+  removePortraitUrl: () => void;
   isEditorOpen: boolean;
   setIsEditorOpen: (open: boolean) => void;
   openEditor: () => void;
@@ -224,6 +227,32 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     [authToken]
   );
 
+  const removeProject = useCallback(
+    (projectId: string) => {
+      if (!authToken) return;
+      setConfig((prev) => ({
+        ...prev,
+        projects: prev.projects.filter((p) => p.id !== projectId),
+      }));
+    },
+    [authToken]
+  );
+
+  const removeTool = useCallback(
+    (categoryId: string, itemId: string) => {
+      if (!authToken) return;
+      setConfig((prev) => ({
+        ...prev,
+        tools: prev.tools.map((cat) =>
+          cat.id === categoryId
+            ? { ...cat, items: cat.items.filter((item) => item.id !== itemId) }
+            : cat
+        ),
+      }));
+    },
+    [authToken]
+  );
+
   const addTimelineEntry = useCallback(
     (entry: TimelineEntry) => {
       if (!authToken) return;
@@ -267,6 +296,18 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     [authToken]
   );
 
+  const removePortraitUrl = useCallback(() => {
+    if (!authToken) return;
+    setConfig((prev) => ({
+      ...prev,
+      identity: {
+        ...prev.identity,
+        portraitUrl: '',
+        portraitIsPlaceholder: true,
+      },
+    }));
+  }, [authToken]);
+
   return (
     <PortfolioContext.Provider
       value={{
@@ -277,9 +318,12 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         removeProjectScreenshot,
         updateProject,
         addProject,
+        removeProject,
+        removeTool,
         addTimelineEntry,
         removeTimelineEntry,
         updatePortraitUrl,
+        removePortraitUrl,
         isEditorOpen,
         setIsEditorOpen,
         openEditor,

@@ -13,11 +13,13 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
     addProjectScreenshot,
     removeProjectScreenshot,
     updateProject,
+    removeProject,
     isAdminUnlocked,
     requireAuth,
     openAuthGate,
   } = usePortfolio();
   const [isEditing, setIsEditing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [captionInput, setCaptionInput] = useState('');
   const [activeImageUrl, setActiveImageUrl] = useState<string | null>(null);
   const [draft, setDraft] = useState<ProjectItem | null>(project);
@@ -27,14 +29,16 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
     setDraft(project);
     setToolsText(project ? project.tools.join(', ') : '');
     setIsEditing(false);
+    setConfirmDelete(false);
     setActiveImageUrl(null);
   }, [project]);
 
   useEffect(() => {
-    if (!isAdminUnlocked && isEditing) {
-      setIsEditing(false);
+    if (!isAdminUnlocked) {
+      if (isEditing) setIsEditing(false);
+      if (confirmDelete) setConfirmDelete(false);
     }
-  }, [isAdminUnlocked, isEditing]);
+  }, [isAdminUnlocked, isEditing, confirmDelete]);
 
   useEffect(() => {
     if (!project) return;
@@ -136,6 +140,40 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
                 </>
               )}
             </button>
+
+            {isAdminUnlocked &&
+              (confirmDelete ? (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      removeProject(project.id);
+                      onClose();
+                    }}
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-red-500/20 border border-red-400/50 text-xs font-semibold text-red-300 hover:bg-red-500/30 transition-colors cursor-pointer min-h-[40px]"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Confirm Delete</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(false)}
+                    className="px-2.5 py-2 rounded-lg bg-[#171C25] border border-white/10 text-xs text-[#9AA4B2] hover:text-[#F1F3F6] cursor-pointer min-h-[40px]"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(true)}
+                  aria-label={`Delete project ${project.title}`}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#171C25] border border-white/10 text-xs font-medium text-red-300 hover:border-red-400/50 hover:bg-red-500/10 transition-colors cursor-pointer min-h-[40px]"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Delete</span>
+                </button>
+              ))}
 
             <button
               type="button"

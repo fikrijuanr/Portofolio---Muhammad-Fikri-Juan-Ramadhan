@@ -1,9 +1,9 @@
 import React from 'react';
-import { SlidersHorizontal, Lock } from 'lucide-react';
+import { SlidersHorizontal, Lock, Trash2 } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 
 export const ToolsSection: React.FC = () => {
-  const { config, openEditor, isAdminUnlocked } = usePortfolio();
+  const { config, openEditor, removeTool, isAdminUnlocked } = usePortfolio();
 
   return (
     <section
@@ -77,9 +77,21 @@ export const ToolsSection: React.FC = () => {
                         >
                           {item.name}
                         </span>
-                        <span className="font-mono-tech text-[10px] uppercase tracking-wider text-[#9AA4B2] shrink-0">
-                          {item.status === 'placeholder' ? 'Placeholder' : 'Core'}
-                        </span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="font-mono-tech text-[10px] uppercase tracking-wider text-[#9AA4B2]">
+                            {item.status === 'placeholder' ? 'Placeholder' : 'Core'}
+                          </span>
+                          {isAdminUnlocked && (
+                            <button
+                              type="button"
+                              onClick={() => removeTool(cat.id, item.id)}
+                              aria-label={`Remove ${item.name}`}
+                              className="p-1 rounded text-[#9AA4B2] hover:text-red-400 transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
                       </div>
                       {item.note && (
                         <span className="text-[11px] text-[#9AA4B2]/80">{item.note}</span>

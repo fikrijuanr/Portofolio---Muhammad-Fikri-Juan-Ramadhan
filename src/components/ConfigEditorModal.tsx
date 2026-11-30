@@ -2,13 +2,15 @@ import React, { useEffect, useState } from 'react';
 import { X, Plus, Trash2, Download, RotateCcw, Check, Lock } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 
-type EditorTab = 'identity' | 'contact' | 'tools' | 'export';
+type EditorTab = 'identity' | 'contact' | 'tools' | 'projects' | 'export';
 
 export const ConfigEditorModal: React.FC = () => {
   const {
     config,
     updateConfig,
     resetConfig,
+    removeProject,
+    removeTimelineEntry,
     isEditorOpen,
     setIsEditorOpen,
     isAdminUnlocked,
@@ -17,6 +19,8 @@ export const ConfigEditorModal: React.FC = () => {
   const [tab, setTab] = useState<EditorTab>('identity');
   const [newToolName, setNewToolName] = useState('');
   const [selectedToolCatId, setSelectedToolCatId] = useState(config.tools[0]?.id || 'erp-systems');
+  const [newLinkLabel, setNewLinkLabel] = useState('');
+  const [newLinkUrl, setNewLinkUrl] = useState('');
   const [copiedJson, setCopiedJson] = useState(false);
 
   useEffect(() => {
@@ -136,6 +140,7 @@ export const ConfigEditorModal: React.FC = () => {
               { id: 'identity', label: 'Identity' },
               { id: 'contact', label: 'Contact & Socials' },
               { id: 'tools', label: 'Tools & Stack' },
+              { id: 'projects', label: 'Projects & Timeline' },
               { id: 'export', label: 'Export / Reset' },
             ] as { id: EditorTab; label: string }[]
           ).map((t) => (
@@ -266,7 +271,7 @@ export const ConfigEditorModal: React.FC = () => {
                 .map((link) => (
                   <div
                     key={link.id}
-                    className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-[#090B0F] border border-white/[0.07]"
+                    className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end p-3.5 rounded-xl bg-[#090B0F] border border-white/[0.07]"
                   >
                     <div>
                       <label className="block font-mono-tech text-[11px] text-[#9AA4B2] mb-1">
@@ -311,9 +316,76 @@ export const ConfigEditorModal: React.FC = () => {
                         className="w-full px-3 py-2 rounded-lg bg-[#11151C] border border-white/10 text-xs text-[#F1F3F6] focus:outline-none focus:border-[#8B9CFF]"
                       />
                     </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateConfig((prev) => ({
+                          ...prev,
+                          contact: {
+                            ...prev.contact,
+                            links: prev.contact.links.filter((item) => item.id !== link.id),
+                          },
+                        }))
+                      }
+                      aria-label={`Remove ${link.label}`}
+                      title={`Delete ${link.label}`}
+                      className="p-2.5 rounded-lg bg-[#11151C] border border-white/10 text-[#9AA4B2] hover:text-red-400 hover:border-red-400/40 transition-colors cursor-pointer justify-self-end"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 ))}
             </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!newLinkLabel.trim()) return;
+                const label = newLinkLabel.trim();
+                const href = newLinkUrl.trim();
+                updateConfig((prev) => ({
+                  ...prev,
+                  contact: {
+                    ...prev.contact,
+                    links: [
+                      ...prev.contact.links,
+                      {
+                        id: `link-${Date.now()}`,
+                        label,
+                        platform: 'website',
+                        value: href || label,
+                        href,
+                      },
+                    ],
+                  },
+                }));
+                setNewLinkLabel('');
+                setNewLinkUrl('');
+              }}
+              className="flex flex-col sm:flex-row gap-2.5 pt-2 border-t border-white/[0.06]"
+            >
+              <input
+                type="text"
+                placeholder="Channel label (e.g. Portfolio, X)"
+                value={newLinkLabel}
+                onChange={(e) => setNewLinkLabel(e.target.value)}
+                className="sm:w-44 px-3 py-2 rounded-lg bg-[#090B0F] border border-white/12 text-xs text-[#F1F3F6] focus:outline-none focus:border-[#8B9CFF]"
+              />
+              <input
+                type="url"
+                placeholder="https://..."
+                value={newLinkUrl}
+                onChange={(e) => setNewLinkUrl(e.target.value)}
+                className="flex-1 px-3 py-2 rounded-lg bg-[#090B0F] border border-white/12 text-xs text-[#F1F3F6] focus:outline-none focus:border-[#8B9CFF]"
+              />
+              <button
+                type="submit"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#53D6BB] text-[#090B0F] text-xs font-semibold hover:bg-[#6BE0C8] cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Link</span>
+              </button>
+            </form>
           </div>
         )}
 
@@ -381,6 +453,78 @@ export const ConfigEditorModal: React.FC = () => {
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+        )}
+
+        {tab === 'projects' && (
+          <div className="space-y-5 max-h-[55vh] overflow-y-auto pr-1">
+            <div className="p-4 rounded-xl bg-[#090B0F] border border-white/[0.07]">
+              <h4 className="font-display text-sm font-semibold text-[#F1F3F6] mb-3">
+                Projects ({config.projects.length})
+              </h4>
+              {config.projects.length === 0 ? (
+                <p className="text-xs text-[#9AA4B2]">No project entries left.</p>
+              ) : (
+                <div className="space-y-2">
+                  {config.projects.map((proj) => (
+                    <div
+                      key={proj.id}
+                      className="flex items-center justify-between gap-3 py-2 border-b border-white/[0.05] last:border-b-0"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-[#F1F3F6] truncate">{proj.title}</p>
+                        <p className="font-mono-tech text-[11px] text-[#9AA4B2] truncate">
+                          {proj.category} · {proj.screenshots.length} image(s)
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeProject(proj.id)}
+                        aria-label={`Delete project ${proj.title}`}
+                        className="p-1.5 rounded-lg bg-[#11151C] border border-white/10 text-[#9AA4B2] hover:text-red-400 hover:border-red-400/40 transition-colors cursor-pointer shrink-0"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="p-4 rounded-xl bg-[#090B0F] border border-white/[0.07]">
+              <h4 className="font-display text-sm font-semibold text-[#F1F3F6] mb-3">
+                Experience Timeline ({config.journey.entries.length})
+              </h4>
+              {config.journey.entries.length === 0 ? (
+                <p className="text-xs text-[#9AA4B2]">No experience entries added yet.</p>
+              ) : (
+                <div className="space-y-2">
+                  {config.journey.entries.map((entry) => (
+                    <div
+                      key={entry.id}
+                      className="flex items-center justify-between gap-3 py-2 border-b border-white/[0.05] last:border-b-0"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-[#F1F3F6] truncate">
+                          {entry.position} — {entry.company}
+                        </p>
+                        <p className="font-mono-tech text-[11px] text-[#9AA4B2] truncate">
+                          {entry.period}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeTimelineEntry(entry.id)}
+                        aria-label={`Delete ${entry.position}`}
+                        className="p-1.5 rounded-lg bg-[#11151C] border border-white/10 text-[#9AA4B2] hover:text-red-400 hover:border-red-400/40 transition-colors cursor-pointer shrink-0"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )}
