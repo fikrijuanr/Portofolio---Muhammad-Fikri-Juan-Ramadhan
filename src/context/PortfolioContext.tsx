@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
   DEFAULT_PORTFOLIO_CONFIG,
   PortfolioConfig,
@@ -22,8 +22,17 @@ interface PortfolioContextValue {
   updatePortraitUrl: (url: string) => void;
   isEditorOpen: boolean;
   setIsEditorOpen: (open: boolean) => void;
+  openEditor: () => void;
   isDeployGuideOpen: boolean;
   setIsDeployGuideOpen: (open: boolean) => void;
+  isAdminUnlocked: boolean;
+  isAuthModalOpen: boolean;
+  authPromptReason: string;
+  openAuthGate: (reason?: string, onUnlocked?: () => void) => void;
+  closeAuthGate: () => void;
+  completeAuth: (token: string) => void;
+  lockAdmin: () => Promise<void>;
+  requireAuth: (action: () => void, reason?: string) => void;
 }
 
 const PortfolioContext = createContext<PortfolioContextValue | null>(null);
@@ -60,6 +69,14 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [isDeployGuideOpen, setIsDeployGuideOpen] = useState(false);
 
+  // Admin session Bearer token kept strictly in React memory (never persisted to localStorage/sessionStorage)
+  const [authToken, setAuthToken] = useState<string | null>(null);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [authPromptReason, setAuthPromptReason] = useState('');
+  const pendingActionRef = useRef<(() => void) | null>(null);
+
+  const isAdminUnlocked = Boolean(authToken);
+
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
@@ -68,92 +85,187 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   }, [config]);
 
-  const updateConfig = (updater: (prev: PortfolioConfig) => PortfolioConfig) => {
-    setConfig((prev) => updater(prev));
-  };
+  const openAuthGate = useCallback((reason?: string, onUnlocked?: () => void) => {
+    setAuthPromptReason(
+      reason || 'Enter your admin password to customize content or change photos.'
+    );
+    pendingActionRef.current = onUnlocked || null;
+    setIsAuthModalOpen(true);
+  }, []);
 
-  const resetConfig = () => {
+  const closeAuthGate = useCallback(() => {
+    setIsAuthModalOpen(false);
+    setAuthPromptReason('');
+    pendingActionRef.current = null;
+  }, []);
+
+  const completeAuth = useCallback((token: string) => {
+    setAuthToken(token);
+    setIsAuthModalOpen(false);
+    setAuthPromptReason('');
+    const pending = pendingActionRef.current;
+    pendingActionRef.current = null;
+    if (pending) {
+      pending();
+    }
+  }, []);
+
+  const lockAdmin = useCallback(async () => {
+    const token = authToken;
+    setAuthToken(null);
+    setIsEditorOpen(false);
+    pendingActionRef.current = null;
+    if (token) {
+      try {
+        await fetch('/api/auth/logout', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+      } catch {
+        // Ignore network errors during lock
+      }
+    }
+  }, [authToken]);
+
+  const requireAuth = useCallback(
+    (action: () => void, reason?: string) => {
+      if (authToken) {
+        action();
+      } else {
+        openAuthGate(reason, action);
+      }
+    },
+    [authToken, openAuthGate]
+  );
+
+  const openEditor = useCallback(() => {
+    requireAuth(
+      () => setIsEditorOpen(true),
+      'Enter your admin password to customize portfolio content and settings.'
+    );
+  }, [requireAuth]);
+
+  const updateConfig = useCallback(
+    (updater: (prev: PortfolioConfig) => PortfolioConfig) => {
+      if (!authToken) return;
+      setConfig((prev) => updater(prev));
+    },
+    [authToken]
+  );
+
+  const resetConfig = useCallback(() => {
+    if (!authToken) return;
     setConfig(DEFAULT_PORTFOLIO_CONFIG);
     try {
       localStorage.removeItem(STORAGE_KEY);
     } catch {
       // Ignore
     }
-  };
+  }, [authToken]);
 
-  const addProjectScreenshot = (projectId: string, screenshot: ProjectScreenshot) => {
-    updateConfig((prev) => ({
-      ...prev,
-      projects: prev.projects.map((p) =>
-        p.id === projectId
-          ? {
-              ...p,
-              isPlaceholder: false,
-              screenshots: [...p.screenshots, screenshot],
-            }
-          : p
-      ),
-    }));
-  };
+  const addProjectScreenshot = useCallback(
+    (projectId: string, screenshot: ProjectScreenshot) => {
+      if (!authToken) return;
+      setConfig((prev) => ({
+        ...prev,
+        projects: prev.projects.map((p) =>
+          p.id === projectId
+            ? {
+                ...p,
+                isPlaceholder: false,
+                screenshots: [...p.screenshots, screenshot],
+              }
+            : p
+        ),
+      }));
+    },
+    [authToken]
+  );
 
-  const removeProjectScreenshot = (projectId: string, screenshotId: string) => {
-    updateConfig((prev) => ({
-      ...prev,
-      projects: prev.projects.map((p) =>
-        p.id === projectId
-          ? {
-              ...p,
-              screenshots: p.screenshots.filter((s) => s.id !== screenshotId),
-            }
-          : p
-      ),
-    }));
-  };
+  const removeProjectScreenshot = useCallback(
+    (projectId: string, screenshotId: string) => {
+      if (!authToken) return;
+      setConfig((prev) => ({
+        ...prev,
+        projects: prev.projects.map((p) =>
+          p.id === projectId
+            ? {
+                ...p,
+                screenshots: p.screenshots.filter((s) => s.id !== screenshotId),
+              }
+            : p
+        ),
+      }));
+    },
+    [authToken]
+  );
 
-  const updateProject = (updated: ProjectItem) => {
-    updateConfig((prev) => ({
-      ...prev,
-      projects: prev.projects.map((p) => (p.id === updated.id ? updated : p)),
-    }));
-  };
+  const updateProject = useCallback(
+    (updated: ProjectItem) => {
+      if (!authToken) return;
+      setConfig((prev) => ({
+        ...prev,
+        projects: prev.projects.map((p) => (p.id === updated.id ? updated : p)),
+      }));
+    },
+    [authToken]
+  );
 
-  const addProject = (project: ProjectItem) => {
-    updateConfig((prev) => ({
-      ...prev,
-      projects: [project, ...prev.projects],
-    }));
-  };
+  const addProject = useCallback(
+    (project: ProjectItem) => {
+      if (!authToken) return;
+      setConfig((prev) => ({
+        ...prev,
+        projects: [project, ...prev.projects],
+      }));
+    },
+    [authToken]
+  );
 
-  const addTimelineEntry = (entry: TimelineEntry) => {
-    updateConfig((prev) => ({
-      ...prev,
-      journey: {
-        ...prev.journey,
-        entries: [...prev.journey.entries, entry],
-      },
-    }));
-  };
+  const addTimelineEntry = useCallback(
+    (entry: TimelineEntry) => {
+      if (!authToken) return;
+      setConfig((prev) => ({
+        ...prev,
+        journey: {
+          ...prev.journey,
+          entries: [...prev.journey.entries, entry],
+        },
+      }));
+    },
+    [authToken]
+  );
 
-  const removeTimelineEntry = (id: string) => {
-    updateConfig((prev) => ({
-      ...prev,
-      journey: {
-        ...prev.journey,
-        entries: prev.journey.entries.filter((e) => e.id !== id),
-      },
-    }));
-  };
+  const removeTimelineEntry = useCallback(
+    (id: string) => {
+      if (!authToken) return;
+      setConfig((prev) => ({
+        ...prev,
+        journey: {
+          ...prev.journey,
+          entries: prev.journey.entries.filter((e) => e.id !== id),
+        },
+      }));
+    },
+    [authToken]
+  );
 
-  const updatePortraitUrl = (url: string) => {
-    updateConfig((prev) => ({
-      ...prev,
-      identity: {
-        ...prev.identity,
-        portraitUrl: url,
-        portraitIsPlaceholder: false,
-      },
-    }));
-  };
+  const updatePortraitUrl = useCallback(
+    (url: string) => {
+      if (!authToken) return;
+      setConfig((prev) => ({
+        ...prev,
+        identity: {
+          ...prev.identity,
+          portraitUrl: url,
+          portraitIsPlaceholder: false,
+        },
+      }));
+    },
+    [authToken]
+  );
 
   return (
     <PortfolioContext.Provider
@@ -170,8 +282,17 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         updatePortraitUrl,
         isEditorOpen,
         setIsEditorOpen,
+        openEditor,
         isDeployGuideOpen,
         setIsDeployGuideOpen,
+        isAdminUnlocked,
+        isAuthModalOpen,
+        authPromptReason,
+        openAuthGate,
+        closeAuthGate,
+        completeAuth,
+        lockAdmin,
+        requireAuth,
       }}
     >
       {children}

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Upload, User } from 'lucide-react';
+import { Upload, User, Lock } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 
 const PERSPECTIVES = [
@@ -24,10 +24,11 @@ const PERSPECTIVES = [
 ];
 
 export const AboutSection: React.FC = () => {
-  const { config, updatePortraitUrl } = usePortfolio();
+  const { config, updatePortraitUrl, isAdminUnlocked, openAuthGate } = usePortfolio();
   const [imgError, setImgError] = useState(false);
 
   const handlePortraitUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!isAdminUnlocked) return;
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
@@ -75,16 +76,29 @@ export const AboutSection: React.FC = () => {
                     ? 'Editorial Portrait Placeholder'
                     : 'Custom Portrait'}
                 </span>
-                <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8B9CFF] hover:text-[#53D6BB] transition-colors cursor-pointer whitespace-nowrap">
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>Replace Photo</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handlePortraitUpload}
-                    className="sr-only"
-                  />
-                </label>
+                {isAdminUnlocked ? (
+                  <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8B9CFF] hover:text-[#53D6BB] transition-colors cursor-pointer whitespace-nowrap">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>Replace Photo</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handlePortraitUpload}
+                      className="sr-only"
+                    />
+                  </label>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openAuthGate('Enter your admin password to replace the portrait photo.')
+                    }
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9AA4B2] hover:text-[#8B9CFF] transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>Unlock to Replace Photo</span>
+                  </button>
+                )}
               </div>
             </div>
           </div>

@@ -12,6 +12,7 @@ import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
 import { ConfigEditorModal } from './components/ConfigEditorModal';
 import { DeployGuideModal } from './components/DeployGuideModal';
+import { AdminGateModal } from './components/AdminGateModal';
 
 export default function App() {
   return (
@@ -41,6 +42,7 @@ export default function App() {
 
         <ConfigEditorModal />
         <DeployGuideModal />
+        <AdminGateModal />
       </div>
     </PortfolioProvider>
   );

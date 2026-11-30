@@ -1,11 +1,24 @@
-import React, { useState } from 'react';
-import { Plus, Trash2, EyeOff, Eye, Check } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Plus, Trash2, EyeOff, Eye, Check, Lock } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { TimelineEntry } from '../data/portfolioConfig';
 
 export const JourneySection: React.FC = () => {
-  const { config, updateConfig, addTimelineEntry, removeTimelineEntry } = usePortfolio();
+  const {
+    config,
+    updateConfig,
+    addTimelineEntry,
+    removeTimelineEntry,
+    isAdminUnlocked,
+    requireAuth,
+  } = usePortfolio();
   const [isAdding, setIsAdding] = useState(false);
+
+  useEffect(() => {
+    if (!isAdminUnlocked && isAdding) {
+      setIsAdding(false);
+    }
+  }, [isAdminUnlocked, isAdding]);
 
   const [company, setCompany] = useState('');
   const [position, setPosition] = useState('');
@@ -16,6 +29,7 @@ export const JourneySection: React.FC = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isAdminUnlocked) return;
     if (!company.trim() || !position.trim()) return;
 
     const entry: TimelineEntry = {
@@ -48,13 +62,15 @@ export const JourneySection: React.FC = () => {
   };
 
   const toggleVisibilityWhenEmpty = () => {
-    updateConfig((prev) => ({
-      ...prev,
-      journey: {
-        ...prev.journey,
-        visibleWhenEmpty: !prev.journey.visibleWhenEmpty,
-      },
-    }));
+    requireAuth(() => {
+      updateConfig((prev) => ({
+        ...prev,
+        journey: {
+          ...prev.journey,
+          visibleWhenEmpty: !prev.journey.visibleWhenEmpty,
+        },
+      }));
+    }, 'Enter your admin password to change timeline visibility.');
   };
 
   if (config.journey.entries.length === 0 && !config.journey.visibleWhenEmpty && !isAdding) {
@@ -69,7 +85,7 @@ export const JourneySection: React.FC = () => {
             onClick={toggleVisibilityWhenEmpty}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#11151C] border border-white/10 text-xs text-[#F1F3F6] hover:border-[#8B9CFF]/50 transition-colors cursor-pointer"
           >
-            <Eye className="w-3.5 h-3.5" />
+            {isAdminUnlocked ? <Eye className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5 text-[#8B9CFF]" />}
             <span>Show Timeline Section</span>
           </button>
         </div>
@@ -103,16 +119,25 @@ export const JourneySection: React.FC = () => {
                 onClick={toggleVisibilityWhenEmpty}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-[#090B0F] border border-white/10 text-xs text-[#9AA4B2] hover:text-[#F1F3F6] transition-colors cursor-pointer min-h-[42px]"
               >
-                <EyeOff className="w-3.5 h-3.5" />
+                {isAdminUnlocked ? (
+                  <EyeOff className="w-3.5 h-3.5" />
+                ) : (
+                  <Lock className="w-3.5 h-3.5 text-[#8B9CFF]" />
+                )}
                 <span>Hide While Empty</span>
               </button>
             )}
             <button
               type="button"
-              onClick={() => setIsAdding((v) => !v)}
+              onClick={() =>
+                requireAuth(
+                  () => setIsAdding((v) => !v),
+                  'Enter your admin password to add an experience entry.'
+                )
+              }
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#8B9CFF] text-[#090B0F] text-xs font-semibold hover:bg-[#9FADFF] transition-colors cursor-pointer min-h-[42px]"
             >
-              <Plus className="w-4 h-4" />
+              {isAdminUnlocked ? <Plus className="w-4 h-4" /> : <Lock className="w-3.5 h-3.5" />}
               <span>{isAdding ? 'Close Form' : 'Add Position'}</span>
             </button>
           </div>
@@ -253,14 +278,16 @@ export const JourneySection: React.FC = () => {
                     <p className="text-sm font-medium text-[#8B9CFF] mt-0.5">{entry.company}</p>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => removeTimelineEntry(entry.id)}
-                    aria-label={`Remove ${entry.position} at ${entry.company}`}
-                    className="p-2 rounded-lg bg-[#11151C] border border-white/10 text-[#9AA4B2] hover:text-red-400 transition-colors cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  {isAdminUnlocked && (
+                    <button
+                      type="button"
+                      onClick={() => removeTimelineEntry(entry.id)}
+                      aria-label={`Remove ${entry.position} at ${entry.company}`}
+                      className="p-2 rounded-lg bg-[#11151C] border border-white/10 text-[#9AA4B2] hover:text-red-400 transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

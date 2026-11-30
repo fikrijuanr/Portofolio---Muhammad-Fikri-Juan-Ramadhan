@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { ArrowUpRight, Plus, Image as ImageIcon } from 'lucide-react';
+import { ArrowUpRight, Plus, Image as ImageIcon, Lock } from 'lucide-react';
 import { PROJECT_CATEGORIES, ProjectCategory, ProjectItem } from '../data/portfolioConfig';
 import { usePortfolio } from '../context/PortfolioContext';
 import { ProjectModal } from './ProjectModal';
 
 export const ProjectsSection: React.FC = () => {
-  const { config, addProject } = usePortfolio();
+  const { config, addProject, isAdminUnlocked, requireAuth } = usePortfolio();
   const [selectedCategory, setSelectedCategory] = useState<'All' | ProjectCategory>('All');
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
 
@@ -18,7 +18,8 @@ export const ProjectsSection: React.FC = () => {
     config.projects.find((p) => p.id === activeProjectId) || null;
 
   const handleCreateProject = () => {
-    const newProj: ProjectItem = {
+    requireAuth(() => {
+      const newProj: ProjectItem = {
       id: `proj-${Date.now()}`,
       title: 'New Practical Solution',
       category:
@@ -33,8 +34,9 @@ export const ProjectsSection: React.FC = () => {
       projectUrl: '',
       screenshots: [],
     };
-    addProject(newProj);
-    setActiveProjectId(newProj.id);
+      addProject(newProj);
+      setActiveProjectId(newProj.id);
+    }, 'Enter your admin password to add a new project entry.');
   };
 
   return (
@@ -59,7 +61,11 @@ export const ProjectsSection: React.FC = () => {
             onClick={handleCreateProject}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#171C25] border border-white/15 text-xs font-semibold text-[#F1F3F6] hover:border-[#53D6BB]/60 transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start md:self-auto min-h-[42px]"
           >
-            <Plus className="w-4 h-4 text-[#53D6BB]" />
+            {isAdminUnlocked ? (
+              <Plus className="w-4 h-4 text-[#53D6BB]" />
+            ) : (
+              <Lock className="w-3.5 h-3.5 text-[#8B9CFF]" />
+            )}
             <span>Add Project Entry</span>
           </button>
         </div>

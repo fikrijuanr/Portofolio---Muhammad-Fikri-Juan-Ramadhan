@@ -1,11 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { X, Plus, Trash2, Download, RotateCcw, Check } from 'lucide-react';
+import { X, Plus, Trash2, Download, RotateCcw, Check, Lock } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 
 type EditorTab = 'identity' | 'contact' | 'tools' | 'export';
 
 export const ConfigEditorModal: React.FC = () => {
-  const { config, updateConfig, resetConfig, isEditorOpen, setIsEditorOpen } = usePortfolio();
+  const {
+    config,
+    updateConfig,
+    resetConfig,
+    isEditorOpen,
+    setIsEditorOpen,
+    isAdminUnlocked,
+    lockAdmin,
+  } = usePortfolio();
   const [tab, setTab] = useState<EditorTab>('identity');
   const [newToolName, setNewToolName] = useState('');
   const [selectedToolCatId, setSelectedToolCatId] = useState(config.tools[0]?.id || 'erp-systems');
@@ -20,7 +28,7 @@ export const ConfigEditorModal: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isEditorOpen, setIsEditorOpen]);
 
-  if (!isEditorOpen) return null;
+  if (!isEditorOpen || !isAdminUnlocked) return null;
 
   const handleAddTool = (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,14 +109,24 @@ export const ConfigEditorModal: React.FC = () => {
               Customize Content &amp; Export Settings
             </h3>
           </div>
-          <button
-            type="button"
-            onClick={() => setIsEditorOpen(false)}
-            aria-label="Close configuration editor"
-            className="w-10 h-10 rounded-lg bg-[#171C25] border border-white/10 flex items-center justify-center text-[#9AA4B2] hover:text-[#F1F3F6] cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => void lockAdmin()}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#171C25] border border-white/10 text-xs font-medium text-[#53D6BB] hover:border-[#53D6BB]/50 transition-colors cursor-pointer min-h-[40px]"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              <span>Lock</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsEditorOpen(false)}
+              aria-label="Close configuration editor"
+              className="w-10 h-10 rounded-lg bg-[#171C25] border border-white/10 flex items-center justify-center text-[#9AA4B2] hover:text-[#F1F3F6] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* Editor Tabs */}

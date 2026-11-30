@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { X, Upload, ExternalLink, Trash2, Pencil, Check } from 'lucide-react';
+import { X, Upload, ExternalLink, Trash2, Pencil, Check, Lock } from 'lucide-react';
 import { PROJECT_CATEGORIES, ProjectCategory, ProjectItem } from '../data/portfolioConfig';
 import { usePortfolio } from '../context/PortfolioContext';
 
@@ -9,7 +9,14 @@ interface ProjectModalProps {
 }
 
 export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) => {
-  const { addProjectScreenshot, removeProjectScreenshot, updateProject } = usePortfolio();
+  const {
+    addProjectScreenshot,
+    removeProjectScreenshot,
+    updateProject,
+    isAdminUnlocked,
+    requireAuth,
+    openAuthGate,
+  } = usePortfolio();
   const [isEditing, setIsEditing] = useState(false);
   const [captionInput, setCaptionInput] = useState('');
   const [activeImageUrl, setActiveImageUrl] = useState<string | null>(null);
@@ -22,6 +29,12 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
     setIsEditing(false);
     setActiveImageUrl(null);
   }, [project]);
+
+  useEffect(() => {
+    if (!isAdminUnlocked && isEditing) {
+      setIsEditing(false);
+    }
+  }, [isAdminUnlocked, isEditing]);
 
   useEffect(() => {
     if (!project) return;
@@ -38,6 +51,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
   if (!project || !draft) return null;
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!isAdminUnlocked) return;
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
@@ -102,11 +116,25 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => setIsEditing((v) => !v)}
+              onClick={() =>
+                requireAuth(
+                  () => setIsEditing((v) => !v),
+                  'Enter your admin password to edit project details.'
+                )
+              }
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#171C25] border border-white/10 text-xs font-medium text-[#F1F3F6] hover:border-[#8B9CFF]/60 transition-colors cursor-pointer min-h-[40px]"
             >
-              <Pencil className="w-3.5 h-3.5" />
-              <span>{isEditing ? 'Cancel Edit' : 'Edit Entry'}</span>
+              {isAdminUnlocked ? (
+                <>
+                  <Pencil className="w-3.5 h-3.5" />
+                  <span>{isEditing ? 'Cancel Edit' : 'Edit Entry'}</span>
+                </>
+              ) : (
+                <>
+                  <Lock className="w-3.5 h-3.5 text-[#8B9CFF]" />
+                  <span>Unlock to Edit</span>
+                </>
+              )}
             </button>
 
             <button
@@ -329,25 +357,40 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <input
-                    type="text"
-                    placeholder="Optional caption..."
-                    value={captionInput}
-                    onChange={(e) => setCaptionInput(e.target.value)}
-                    className="px-3 py-2 rounded-lg bg-[#090B0F] border border-white/10 text-xs text-[#F1F3F6] placeholder:text-[#9AA4B2]/60 focus:outline-none focus:border-[#8B9CFF] min-h-[38px]"
-                  />
-                  <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#171C25] border border-[#53D6BB]/50 text-xs font-medium text-[#53D6BB] hover:bg-[#53D6BB]/10 transition-colors cursor-pointer min-h-[38px]">
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>Upload Screenshot</span>
+                {isAdminUnlocked ? (
+                  <div className="flex flex-wrap items-center gap-2">
                     <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleFileUpload}
-                      className="sr-only"
+                      type="text"
+                      placeholder="Optional caption..."
+                      value={captionInput}
+                      onChange={(e) => setCaptionInput(e.target.value)}
+                      className="px-3 py-2 rounded-lg bg-[#090B0F] border border-white/10 text-xs text-[#F1F3F6] placeholder:text-[#9AA4B2]/60 focus:outline-none focus:border-[#8B9CFF] min-h-[38px]"
                     />
-                  </label>
-                </div>
+                    <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#171C25] border border-[#53D6BB]/50 text-xs font-medium text-[#53D6BB] hover:bg-[#53D6BB]/10 transition-colors cursor-pointer min-h-[38px]">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>Upload Screenshot</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleFileUpload}
+                        className="sr-only"
+                      />
+                    </label>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openAuthGate(
+                        'Enter your admin password to upload or manage project screenshots.'
+                      )
+                    }
+                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#171C25] border border-white/12 text-xs font-medium text-[#9AA4B2] hover:text-[#F1F3F6] hover:border-[#8B9CFF]/50 transition-colors cursor-pointer min-h-[38px]"
+                  >
+                    <Lock className="w-3.5 h-3.5 text-[#8B9CFF]" />
+                    <span>Unlock to Upload Photos</span>
+                  </button>
+                )}
               </div>
 
               {project.screenshots.length > 0 ? (
@@ -371,14 +414,16 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
                       </button>
                       <div className="px-3.5 py-2.5 flex items-center justify-between gap-2 border-t border-white/[0.06]">
                         <span className="text-xs text-[#9AA4B2] truncate">{shot.caption}</span>
-                        <button
-                          type="button"
-                          onClick={() => removeProjectScreenshot(project.id, shot.id)}
-                          aria-label={`Remove ${shot.caption}`}
-                          className="p-1.5 rounded text-[#9AA4B2] hover:text-red-400 transition-colors cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        {isAdminUnlocked && (
+                          <button
+                            type="button"
+                            onClick={() => removeProjectScreenshot(project.id, shot.id)}
+                            aria-label={`Remove ${shot.caption}`}
+                            className="p-1.5 rounded text-[#9AA4B2] hover:text-red-400 transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </div>
                     </div>
                   ))}

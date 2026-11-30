@@ -9,12 +9,13 @@ import {
   Copy,
   Check,
   SlidersHorizontal,
+  Lock,
 } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { SocialLinkItem } from '../data/portfolioConfig';
 
 export const ContactSection: React.FC = () => {
-  const { config, setIsEditorOpen } = usePortfolio();
+  const { config, openEditor, isAdminUnlocked } = usePortfolio();
   const [name, setName] = useState('');
   const [senderEmail, setSenderEmail] = useState('');
   const [topic, setTopic] = useState('General Inquiry');
@@ -137,7 +138,7 @@ export const ContactSection: React.FC = () => {
                   <button
                     key={link.id}
                     type="button"
-                    onClick={() => setIsEditorOpen(true)}
+                    onClick={openEditor}
                     className="w-full text-left flex items-center justify-between gap-4 p-4 rounded-xl bg-[#11151C]/60 border border-dashed border-white/[0.12] hover:border-[#8B9CFF]/45 transition-colors cursor-pointer"
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
@@ -154,7 +155,11 @@ export const ContactSection: React.FC = () => {
                       </div>
                     </div>
                     <span className="inline-flex items-center gap-1 text-xs font-medium text-[#8B9CFF] shrink-0">
-                      <SlidersHorizontal className="w-3.5 h-3.5" />
+                      {isAdminUnlocked ? (
+                        <SlidersHorizontal className="w-3.5 h-3.5" />
+                      ) : (
+                        <Lock className="w-3.5 h-3.5" />
+                      )}
                       <span>Configure</span>
                     </span>
                   </button>

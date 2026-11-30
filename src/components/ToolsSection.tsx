@@ -1,9 +1,9 @@
 import React from 'react';
-import { SlidersHorizontal } from 'lucide-react';
+import { SlidersHorizontal, Lock } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 
 export const ToolsSection: React.FC = () => {
-  const { config, setIsEditorOpen } = usePortfolio();
+  const { config, openEditor, isAdminUnlocked } = usePortfolio();
 
   return (
     <section
@@ -26,10 +26,14 @@ export const ToolsSection: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => setIsEditorOpen(true)}
+            onClick={openEditor}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#171C25] border border-white/15 text-xs font-semibold text-[#F1F3F6] hover:border-[#8B9CFF]/60 transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start md:self-auto min-h-[42px]"
           >
-            <SlidersHorizontal className="w-4 h-4 text-[#8B9CFF]" />
+            {isAdminUnlocked ? (
+              <SlidersHorizontal className="w-4 h-4 text-[#8B9CFF]" />
+            ) : (
+              <Lock className="w-3.5 h-3.5 text-[#8B9CFF]" />
+            )}
             <span>Manage Tools List</span>
           </button>
         </div>

@@ -1,9 +1,9 @@
 import React from 'react';
-import { SlidersHorizontal, Rocket } from 'lucide-react';
+import { SlidersHorizontal, Rocket, Lock, Unlock } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 
 export const Footer: React.FC = () => {
-  const { config, setIsEditorOpen, setIsDeployGuideOpen } = usePortfolio();
+  const { config, openEditor, setIsDeployGuideOpen, isAdminUnlocked, lockAdmin } = usePortfolio();
   const year = new Date().getFullYear();
 
   return (
@@ -50,12 +50,27 @@ export const Footer: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => setIsEditorOpen(true)}
+            onClick={openEditor}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#11151C] border border-white/10 text-xs font-medium text-[#F1F3F6] hover:border-[#8B9CFF]/60 transition-colors cursor-pointer min-h-[38px]"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[#8B9CFF]" />
+            {isAdminUnlocked ? (
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[#8B9CFF]" />
+            ) : (
+              <Lock className="w-3.5 h-3.5 text-[#8B9CFF]" />
+            )}
             <span>Customize Portfolio</span>
           </button>
+
+          {isAdminUnlocked && (
+            <button
+              type="button"
+              onClick={() => void lockAdmin()}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#11151C] border border-[#53D6BB]/40 text-xs font-medium text-[#53D6BB] hover:bg-[#53D6BB]/10 transition-colors cursor-pointer min-h-[38px]"
+            >
+              <Unlock className="w-3.5 h-3.5" />
+              <span>Lock Edit Mode</span>
+            </button>
+          )}
 
           <button
             type="button"
