@@ -46,12 +46,22 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved) as Partial<PortfolioConfig>;
+        const savedBrandMark = parsed.identity?.brandMark;
+        const savedFullName = parsed.identity?.fullName;
         return {
           ...DEFAULT_PORTFOLIO_CONFIG,
           ...parsed,
           identity: {
             ...DEFAULT_PORTFOLIO_CONFIG.identity,
             ...(parsed.identity || {}),
+            brandMark:
+              !savedBrandMark || savedBrandMark === 'IT Systems & Infrastructure'
+                ? DEFAULT_PORTFOLIO_CONFIG.identity.brandMark
+                : savedBrandMark,
+            fullName:
+              !savedFullName || savedFullName === 'Portfolio Owner'
+                ? DEFAULT_PORTFOLIO_CONFIG.identity.fullName
+                : savedFullName,
           },
           contact: {
             ...DEFAULT_PORTFOLIO_CONFIG.contact,

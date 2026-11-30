@@ -97,8 +97,8 @@ export const PROJECT_CATEGORIES: ProjectCategory[] = [
 
 export const DEFAULT_PORTFOLIO_CONFIG: PortfolioConfig = {
   identity: {
-    brandMark: 'IT Systems & Infrastructure',
-    fullName: 'Portfolio Owner',
+    brandMark: 'Muhammad Fikri Juan Ramadhan',
+    fullName: 'Muhammad Fikri Juan Ramadhan',
     title: 'IT SYSTEMS & INFRASTRUCTURE SPECIALIST',
     tagline: 'Connecting Business Operations, IT Infrastructure & Digital Solutions.',
     alternativeHeadline: 'Understanding Systems. Solving Problems. Building Solutions.',
