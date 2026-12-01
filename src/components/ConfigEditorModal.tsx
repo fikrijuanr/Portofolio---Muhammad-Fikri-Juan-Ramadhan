@@ -532,7 +532,7 @@ export const ConfigEditorModal: React.FC = () => {
         {tab === 'export' && (
           <div className="space-y-4">
             <p className="text-sm text-[#9AA4B2] leading-relaxed">
-              Changes made here are saved immediately in your browser&apos;s local storage for live previewing. Before publishing publicly to Cloud Run, export this configuration and update <code className="font-mono-tech text-xs text-[#F1F3F6]">src/data/portfolioConfig.ts</code> so all visitors see your permanent content.
+              Changes made here are saved automatically to the cloud database so all visitors see your updates immediately across devices (both on AI Studio and Vercel). You can also download a JSON backup below at any time.
             </p>
 
             <div className="flex flex-wrap items-center gap-3">

@@ -1,0 +1,128 @@
+{
+  "entities": {
+    "PortfolioSettings": {
+      "title": "PortfolioSettings",
+      "description": "Publicly readable portfolio configuration document updated only by the verified admin.",
+      "type": "object",
+      "properties": {
+        "identity": {
+          "type": "object",
+          "description": "Owner identity, headlines, intro copy, and portrait URL or media reference."
+        },
+        "contact": {
+          "type": "object",
+          "description": "Contact headline, supporting text, email, and social link entries."
+        },
+        "tools": {
+          "type": "array",
+          "description": "Bounded list of tool categories and confirmed/editable tool items (max 20 categories)."
+        },
+        "projects": {
+          "type": "array",
+          "description": "Bounded list of portfolio projects and screenshot references (max 50 projects)."
+        },
+        "journey": {
+          "type": "object",
+          "description": "Timeline visibility flag and bounded list of experience entries (max 50 entries)."
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "UID of the verified admin who created or updated the portfolio configuration.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": [
+        "identity",
+        "contact",
+        "tools",
+        "projects",
+        "journey",
+        "ownerUid",
+        "updatedAt"
+      ]
+    },
+    "PortfolioMedia": {
+      "title": "PortfolioMedia",
+      "description": "Compressed image asset (portrait or project screenshot) stored as a standalone Firestore document.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique media identifier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["portrait", "screenshot"],
+          "description": "Whether this image is a portrait or a project screenshot."
+        },
+        "dataUrl": {
+          "type": "string",
+          "description": "Compressed base64 image data URL (image/jpeg or image/webp, max 750KB).",
+          "minLength": 10,
+          "maxLength": 750000,
+          "pattern": "^data:image/(jpeg|jpg|png|webp);base64,"
+        },
+        "mimeType": {
+          "type": "string",
+          "enum": ["image/jpeg", "image/png", "image/webp"],
+          "description": "Verified image MIME type."
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "UID of the verified admin who uploaded the image.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when uploaded."
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "dataUrl",
+        "mimeType",
+        "ownerUid",
+        "createdAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Read-only admin membership marker document.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        }
+      },
+      "required": ["email"]
+    }
+  },
+  "firestore": {
+    "/portfolio_settings/{docId}": {
+      "schema": { "$ref": "#/entities/PortfolioSettings" },
+      "description": "Canonical portfolio configuration document (docId = main). Public read; admin-only write."
+    },
+    "/portfolio_media/{mediaId}": {
+      "schema": { "$ref": "#/entities/PortfolioMedia" },
+      "description": "Uploaded portrait and project screenshot media documents. Public read; admin-only create/delete."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Optional admin UID lookup documents."
+    }
+  }
+}

@@ -24,23 +24,23 @@ const PERSPECTIVES = [
 ];
 
 export const AboutSection: React.FC = () => {
-  const { config, updatePortraitUrl, removePortraitUrl, isAdminUnlocked, openAuthGate } =
+  const { config, uploadPortraitFile, removePortraitUrl, isAdminUnlocked, openAuthGate } =
     usePortfolio();
   const [imgError, setImgError] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
-  const handlePortraitUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePortraitUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!isAdminUnlocked) return;
     const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setImgError(false);
-        updatePortraitUrl(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
     e.target.value = '';
+    if (!file) return;
+    setUploading(true);
+    try {
+      setImgError(false);
+      await uploadPortraitFile(file);
+    } finally {
+      setUploading(false);
+    }
   };
 
   return (
@@ -81,11 +81,12 @@ export const AboutSection: React.FC = () => {
                   <div className="flex items-center gap-3">
                     <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8B9CFF] hover:text-[#53D6BB] transition-colors cursor-pointer whitespace-nowrap">
                       <Upload className="w-3.5 h-3.5" />
-                      <span>Replace Photo</span>
+                      <span>{uploading ? 'Saving...' : 'Replace Photo'}</span>
                       <input
                         type="file"
                         accept="image/*"
-                        onChange={handlePortraitUpload}
+                        disabled={uploading}
+                        onChange={(e) => void handlePortraitUpload(e)}
                         className="sr-only"
                       />
                     </label>

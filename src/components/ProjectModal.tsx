@@ -10,7 +10,7 @@ interface ProjectModalProps {
 
 export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) => {
   const {
-    addProjectScreenshot,
+    uploadProjectScreenshotFile,
     removeProjectScreenshot,
     updateProject,
     removeProject,
@@ -21,6 +21,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
   const [isEditing, setIsEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [captionInput, setCaptionInput] = useState('');
+  const [uploadingShot, setUploadingShot] = useState(false);
   const [activeImageUrl, setActiveImageUrl] = useState<string | null>(null);
   const [draft, setDraft] = useState<ProjectItem | null>(project);
   const [toolsText, setToolsText] = useState('');
@@ -54,23 +55,18 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
 
   if (!project || !draft) return null;
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!isAdminUnlocked) return;
     const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        addProjectScreenshot(project.id, {
-          id: `ss-${Date.now()}`,
-          url: reader.result,
-          caption: captionInput.trim() || file.name,
-        });
-        setCaptionInput('');
-      }
-    };
-    reader.readAsDataURL(file);
     e.target.value = '';
+    if (!file) return;
+    setUploadingShot(true);
+    try {
+      await uploadProjectScreenshotFile(project.id, file, captionInput.trim() || file.name);
+      setCaptionInput('');
+    } finally {
+      setUploadingShot(false);
+    }
   };
 
   const handleSaveEdits = (e: React.FormEvent) => {
@@ -406,11 +402,12 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
                     />
                     <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#171C25] border border-[#53D6BB]/50 text-xs font-medium text-[#53D6BB] hover:bg-[#53D6BB]/10 transition-colors cursor-pointer min-h-[38px]">
                       <Upload className="w-3.5 h-3.5" />
-                      <span>Upload Screenshot</span>
+                      <span>{uploadingShot ? 'Saving...' : 'Upload Screenshot'}</span>
                       <input
                         type="file"
                         accept="image/*"
-                        onChange={handleFileUpload}
+                        disabled={uploadingShot}
+                        onChange={(e) => void handleFileUpload(e)}
                         className="sr-only"
                       />
                     </label>

@@ -1,0 +1,200 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email == 'fikrijuanr@gmail.com'
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isValidIdentity(identity) {
+      return identity is map
+        && identity.keys().hasAll([
+          'brandMark',
+          'fullName',
+          'title',
+          'tagline',
+          'alternativeHeadline',
+          'heroHeadlineLines',
+          'heroIntro',
+          'professionalIntro',
+          'aboutTitle',
+          'aboutParagraphs',
+          'portraitUrl',
+          'portraitIsPlaceholder'
+        ])
+        && identity.keys().hasOnly([
+          'brandMark',
+          'fullName',
+          'title',
+          'tagline',
+          'alternativeHeadline',
+          'heroHeadlineLines',
+          'heroIntro',
+          'professionalIntro',
+          'aboutTitle',
+          'aboutParagraphs',
+          'portraitUrl',
+          'portraitIsPlaceholder'
+        ])
+        && identity.brandMark is string && identity.brandMark.size() <= 120
+        && identity.fullName is string && identity.fullName.size() <= 120
+        && identity.title is string && identity.title.size() <= 160
+        && identity.tagline is string && identity.tagline.size() <= 300
+        && identity.alternativeHeadline is string && identity.alternativeHeadline.size() <= 300
+        && identity.heroHeadlineLines is list && identity.heroHeadlineLines.size() == 3
+        && identity.heroHeadlineLines[0] is string && identity.heroHeadlineLines[0].size() <= 60
+        && identity.heroHeadlineLines[1] is string && identity.heroHeadlineLines[1].size() <= 60
+        && identity.heroHeadlineLines[2] is string && identity.heroHeadlineLines[2].size() <= 60
+        && identity.heroIntro is string && identity.heroIntro.size() <= 1500
+        && identity.professionalIntro is string && identity.professionalIntro.size() <= 2500
+        && identity.aboutTitle is string && identity.aboutTitle.size() <= 200
+        && identity.aboutParagraphs is list && identity.aboutParagraphs.size() <= 12
+        && (identity.aboutParagraphs.size() == 0 || (identity.aboutParagraphs[0] is string && identity.aboutParagraphs[0].size() <= 2000))
+        && identity.portraitUrl is string && identity.portraitUrl.size() <= 2048
+        && identity.portraitIsPlaceholder is bool;
+    }
+
+    function isValidContact(contact) {
+      return contact is map
+        && contact.keys().hasAll(['headline', 'supportingText', 'email', 'links'])
+        && contact.keys().hasOnly(['headline', 'supportingText', 'email', 'links'])
+        && contact.headline is string && contact.headline.size() <= 200
+        && contact.supportingText is string && contact.supportingText.size() <= 1000
+        && contact.email is string && contact.email.size() <= 254
+        && contact.links is list && contact.links.size() <= 20
+        && (contact.links.size() == 0 || contact.links[0] is map);
+    }
+
+    function isValidJourney(journey) {
+      return journey is map
+        && journey.keys().hasAll(['visibleWhenEmpty', 'entries'])
+        && journey.keys().hasOnly(['visibleWhenEmpty', 'entries'])
+        && journey.visibleWhenEmpty is bool
+        && journey.entries is list && journey.entries.size() <= 50
+        && (journey.entries.size() == 0 || journey.entries[0] is map);
+    }
+
+    function isValidPortfolioSettings(data) {
+      return data.keys().hasAll([
+          'identity',
+          'contact',
+          'tools',
+          'projects',
+          'journey',
+          'ownerUid',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'identity',
+          'contact',
+          'tools',
+          'projects',
+          'journey',
+          'ownerUid',
+          'updatedAt'
+        ])
+        && isValidIdentity(data.identity)
+        && isValidContact(data.contact)
+        && data.tools is list && data.tools.size() <= 20
+        && (data.tools.size() == 0 || data.tools[0] is map)
+        && data.projects is list && data.projects.size() <= 50
+        && (data.projects.size() == 0 || data.projects[0] is map)
+        && isValidJourney(data.journey)
+        && data.ownerUid is string && data.ownerUid.size() <= 128 && data.ownerUid == request.auth.uid
+        && data.updatedAt == request.time;
+    }
+
+    function isValidPortfolioMedia(data, mediaId) {
+      return data.keys().hasAll([
+          'id',
+          'kind',
+          'dataUrl',
+          'mimeType',
+          'ownerUid',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'kind',
+          'dataUrl',
+          'mimeType',
+          'ownerUid',
+          'createdAt'
+        ])
+        && data.id is string && data.id == mediaId && isValidId(data.id)
+        && data.kind is string && data.kind in ['portrait', 'screenshot']
+        && data.mimeType is string && data.mimeType in ['image/jpeg', 'image/png', 'image/webp']
+        && data.dataUrl is string
+        && data.dataUrl.size() >= 10
+        && data.dataUrl.size() <= 750000
+        && data.dataUrl.matches('^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$')
+        && data.ownerUid is string && data.ownerUid.size() <= 128 && data.ownerUid == request.auth.uid
+        && data.createdAt == request.time;
+    }
+
+    match /portfolio_settings/{docId} {
+      allow get: if isValidId(docId) && docId == 'main';
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidId(docId)
+        && docId == 'main'
+        && isValidPortfolioSettings(incoming());
+      allow update: if isAdmin()
+        && isValidId(docId)
+        && docId == 'main'
+        && isValidPortfolioSettings(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'identity',
+          'contact',
+          'tools',
+          'projects',
+          'journey',
+          'ownerUid',
+          'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(docId) && docId == 'main';
+    }
+
+    match /portfolio_media/{mediaId} {
+      allow get: if isValidId(mediaId);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(mediaId)
+        && isValidPortfolioMedia(incoming(), mediaId);
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(mediaId);
+    }
+
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if false;
+      allow write: if false;
+    }
+  }
+}
